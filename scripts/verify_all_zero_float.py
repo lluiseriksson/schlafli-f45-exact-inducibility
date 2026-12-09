@@ -629,28 +629,29 @@ def verify_variational_bootstrap_exact():
         assert 28 * (d - 1) - 16 * (d - 1) >= 12
 
     # 4. Complete 6-step non-overlapping, truncated-slack, bad-pair-corrected local exactness closure
-    # Basin: |w_i - 1/27| <= 1/200 for all i in [27], e_bad_ord <= 2/10^6
+    # Basin: |w_i - 1/27| <= 1/200 for all i in [27], e_bad_ord <= 3/(2*10^6) = 1.5e-6
     w_min = Fraction(1, 27) - Fraction(1, 200)
-    ebad_b = Fraction(2, 10**6)
+    ebad_b = Fraction(3, 2 * 10**6)
     # Step 1: Markov pre-bound on D_{1/7} + alpha^(D) L1-shift correction + non-overlapping truncated E_vert (s0 = 1/100)
     mu_m17 = ebad_b / (w_min / 7)
     alpha_shift = mu_m17 / w_min
     thr_eff = Fraction(1, 7) - alpha_shift
-    assert thr_eff > Fraction(129, 1000)
+    assert thr_eff > Fraction(132, 1000)
     w_drop = w_min - mu_m17
     e6_lb = comb(26, 6) * (w_min ** 6) + comb(26, 5) * (w_min ** 5) * w_drop
     e4_25 = comb(25, 4) * (Fraction(1, 25) ** 4)
     p_dirty6 = (ebad_b / 2) * e4_25 / e6_lb
-    net_v = Fraction(129, 1000) * Fraction(1937, 10**7) - Fraction(1, 100) * p_dirty6
+    net_v = Fraction(132, 1000) * Fraction(1937, 10**7) - Fraction(1, 100) * p_dirty6
     assert net_v > 0
     mu_D17 = gamma / (7 * 720 * e6_lb * net_v)
-    assert mu_D17 < Fraction(30, 10**5)
+    assert mu_D17 < Fraction(29, 10**5)
 
-    # Step 2: Link 4 contraction on W_clean = [0,1] \ D_{1/7} (corrected 16*mu^2*lam0)
-    c_F_03 = Fraction(653, 1000)
+    # Step 2: Link 4 contraction on W_clean = [0,1] \ D_{1/7} using EXACT c_F(3/100) = 0.48508 > 48/100
+    c_F_03 = Fraction(48, 100)
+    c_F_001 = Fraction(67, 100)
     loss_del = 16 * (mu_D17 ** 2) * lam0
     loss_bad = Fraction(9, 4) * ebad_b * Fraction(1001, 1000)
-    r_q = Fraction(265, 100000)
+    r_q = Fraction(270, 100000)
     assert (loss_del + loss_bad) / c_F_03 < r_q * r_q
 
     # Step 3: Link 3 exact elimination on W_clean (L_w* < 2, (1 + 27*r_q)^3 scaling)
@@ -665,7 +666,7 @@ def verify_variational_bootstrap_exact():
     assert l3_margin > hurt_clean + hurt_dirty
 
     # Step 4: Zero-dirty E_vert re-evaluation on D_{1/7} (e_bad(W_clean^2) = 0!)
-    r_4q = Fraction(32, 10**5)
+    r_4q = Fraction(37, 10**5)
     assert (16 * (mu_D17 ** 2) * lam0) / c_F_03 < r_4q * r_4q
     w_min4 = Fraction(1, 27) - r_4q - mu_D17
     e6_4 = comb(27, 6) * (w_min4 ** 6)
@@ -674,7 +675,7 @@ def verify_variational_bootstrap_exact():
     mu_D17_2 = gamma / (7 * 720 * e6_4 * thr_eff4 * Fraction(2041, 10**7))
     assert mu_D17_2 < Fraction(12, 10**5)
     r_5q = Fraction(13, 10**5)
-    assert (16 * (mu_D17_2 ** 2) * lam0) / Fraction(680, 1000) < r_5q * r_5q
+    assert (16 * (mu_D17_2 ** 2) * lam0) / c_F_001 < r_5q * r_5q
 
     # Step 5: One-sided Link 3 peeling of D_{1/7} \ D_{3/4} against W_clean (y in W_clean has 0 bad edges inside W_clean)
     e_14 = sum(Fraction(7, 5) ** k / Fraction(factorial(k)) for k in range(8))
@@ -693,7 +694,7 @@ def verify_variational_bootstrap_exact():
     mu_D34 = gamma / (7 * 720 * e6_4 * thr_eff6 * Fraction(2041, 10**7))
     assert mu_D34 < Fraction(22, 10**6)
     r_6q = Fraction(24, 10**6)
-    assert (16 * (mu_D34 ** 2) * lam0) / Fraction(680, 1000) < r_6q * r_6q
+    assert (16 * (mu_D34 ** 2) * lam0) / c_F_001 < r_6q * r_6q
     mu_g = Fraction(241, 1000)
     M_g = Fraction(1464, 1000)
     assert 27 * mu_g * (M_g - mu_g) < Fraction(283, 100) ** 2
