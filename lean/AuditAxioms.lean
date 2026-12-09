@@ -38,3 +38,6 @@ import SchlafliF45Inducibility
 #print axioms SchlafliF45.binomial_max_weight_bound
 #print axioms SchlafliF45.variational_peeling_closure
 #print axioms SchlafliF45.single_part_five_universal_bound
+#print axioms SchlafliF45.vertex_deletion_corrected_bound
+#print axioms SchlafliF45.finite_n_balanced_blowup_quadratic_step
+#print axioms SchlafliF45.local_exactness_nonoverlapping_closure

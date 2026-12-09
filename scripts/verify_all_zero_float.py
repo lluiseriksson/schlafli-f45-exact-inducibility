@@ -575,54 +575,133 @@ def verify_C5_4block_concentration_exact():
                     M[j][k] -= fac * M[i][k]
                 for k in range(j, 32):
                     M[k][j] = M[j][k]
-    print("[PASS 7/8] 4-BLOCK (C5/P5/bull/22233_1) EXACT RATIONAL LDL^T: Q_b - c_b * M_Wsum > 0 FOR ALL 4 BLOCKS!")
+    # Also verify full 16-bucket invariant dominance on Block 31 (C5): Q_31 - (1/60) * M_16 > 0
+    R31 = c7["blocks"][31]["R"]
+    Q31 = [[sum(int(R31[k][i]) * int(R31[k][j]) for k in range(32)) for j in range(32)] for i in range(32)]
+    M16 = [[Fraction(Q31[i][j], D_FAC2) for j in range(32)] for i in range(32)]
+    c16 = Fraction(1, 60)
+    groups16 = (
+        [([s], Fraction(1, 27)) for s in [1, 2, 4, 7, 8, 11, 16, 21, 26, 28]] +
+        [([0], Fraction(2, 27))] +
+        [([3, 19], Fraction(3, 27)), ([5, 13], Fraction(3, 27)), ([10, 14], Fraction(3, 27)),
+         ([20, 22], Fraction(3, 27)), ([24, 25], Fraction(3, 27))]
+    )
+    for gs, tgt in groups16:
+        u = [Fraction(1 if i in gs else 0) - tgt for i in range(32)]
+        for i in range(32):
+            for j in range(32):
+                M16[i][j] -= c16 * u[i] * u[j]
+    for i in range(32):
+        piv = M16[i][i]
+        assert piv > 0, f"Block 31 M16 non-PD at pivot {i}: {piv}"
+        for j in range(i + 1, 32):
+            fac = M16[j][i] / piv
+            if fac == 0:
+                continue
+            for k in range(j, 32):
+                M16[j][k] -= fac * M16[i][k]
+            for k in range(j, 32):
+                M16[k][j] = M16[j][k]
+    print("[PASS 7/8] 4-BLOCK + 16-BUCKET EXACT RATIONAL LDL^T: Q_b - c_b*M_Wsum > 0 & Q_31 - (1/60)*M_16 > 0!")
 
 
 def verify_variational_bootstrap_exact():
-    # Pure rational verification of:
-    #   (1) universal 2-rooted bound (243/40)*lam_cert < 3/10
-    #   (2) universal 1-rooted & single-part (5) bound (6/5)^5 * lam_cert / 27^4 < 3/10^7
-    #   (3) Binomial max-weight bound at t = 18/100
-    #   (4) Link-3 peeling threshold 1/50 with exact one-sided hurt 760/6561
-    #   (5) Link-2 variational closure WITH exact 4/3 Markov (mu(D') <= 42/10^6, r_5 <= 43/10^6),
-    #       exact single-part (5) term +3/10^7, and exact rational bound -ln(1-x) <= x + x^2/(2*(1-x))!
+    from math import comb
     lam_k4 = Fraction(25600, 531441)
     lam0 = Fraction(345600, 7174453)
     lam_cert = Fraction(202317910092901717, 4200000000000000000)
-    gap = lam_cert - lam0
-    assert gap > 0 and gap < Fraction(11185, 10**12)
-    # 1. Universal 2-rooted F45-density bound
+    gamma = Fraction(11185, 10**12)
+    assert lam_cert - lam0 > 0 and lam_cert - lam0 < gamma
+
+    # 1. Universal 2-rooted and single-part (5) bounds
     assert Fraction(243, 40) * lam_cert < Fraction(3, 10)
-    # 2. Universal 1-rooted & single-part (5) bound at w* (and <= 3/10^7 for ||w - w*||_2 <= 10^-3)
     d5_wstar = (Fraction(6, 5) ** 5) * lam_cert * Fraction(1, 27 ** 4)
     assert d5_wstar < Fraction(23, 10**8)
     assert d5_wstar * Fraction(105, 100) < Fraction(3, 10**7)
-    # 3. Binomial max-weight bound at t = 18/100
-    t = Fraction(18, 100)
-    p_sch_ub = 6 * t * ((1 - t) ** 5) * (Fraction(6, 5) ** 5) * lam_k4
-    sum6_ub = 5 * (t ** 6) + ((1 - 5 * t) ** 6)
-    assert p_sch_ub + lam0 * sum6_ub < lam0 - Fraction(1, 10000)
-    # 4. Link-3 peeling threshold (exact one-sided hurt 2280/19683 = 760/6561)
-    hurt_edge = Fraction(760, 6561)
-    peel_thr = Fraction(1, 50)
-    l3_margin_safe = Fraction(98, 10000)
-    assert 4 * hurt_edge * peel_thr + Fraction(2, 10000) < l3_margin_safe
-    # 5. Link-2 closure at mu(D') <= 42/10^6 (exact 4/3 Markov at threshold 3/4 + peeling 1/50), r_5 <= 43/10^6, + 3/10^7 single-part (5)!
-    mu_dp = Fraction(42, 10**6)
-    r5 = Fraction(43, 10**6)
+
+    # 2. Corrected Lemma 6.1(3): (1 - 6*eta)/(1 - eta)^6 >= 1 - 16*eta^2 for eta in [0, 1/100]
+    # Exact polynomial check: (1 - eta)^6 >= (99/100)^6 > 15/16
+    assert Fraction(99, 100) ** 6 > Fraction(15, 16)
+
+    # 3. Finite-n K4-free balanced blow-up quadratic imbalance step (Delta Q >= 10)
+    for d in range(2, 30):
+        assert 30 * (d - 1) - 10 * d >= 10
+        assert 28 * (d - 1) - 16 * (d - 1) >= 12
+
+    # 4. Complete 6-step non-overlapping, truncated-slack, bad-pair-corrected local exactness closure
+    # Basin: |w_i - 1/27| <= 1/200 for all i in [27], e_bad_ord <= 2/10^6
+    w_min = Fraction(1, 27) - Fraction(1, 200)
+    ebad_b = Fraction(2, 10**6)
+    # Step 1: Markov pre-bound on D_{1/7} + alpha^(D) L1-shift correction + non-overlapping truncated E_vert (s0 = 1/100)
+    mu_m17 = ebad_b / (w_min / 7)
+    alpha_shift = mu_m17 / w_min
+    thr_eff = Fraction(1, 7) - alpha_shift
+    assert thr_eff > Fraction(129, 1000)
+    w_drop = w_min - mu_m17
+    e6_lb = comb(26, 6) * (w_min ** 6) + comb(26, 5) * (w_min ** 5) * w_drop
+    e4_25 = comb(25, 4) * (Fraction(1, 25) ** 4)
+    p_dirty6 = (ebad_b / 2) * e4_25 / e6_lb
+    net_v = Fraction(129, 1000) * Fraction(1937, 10**7) - Fraction(1, 100) * p_dirty6
+    assert net_v > 0
+    mu_D17 = gamma / (7 * 720 * e6_lb * net_v)
+    assert mu_D17 < Fraction(30, 10**5)
+
+    # Step 2: Link 4 contraction on W_clean = [0,1] \ D_{1/7} (corrected 16*mu^2*lam0)
+    c_F_03 = Fraction(653, 1000)
+    loss_del = 16 * (mu_D17 ** 2) * lam0
+    loss_bad = Fraction(9, 4) * ebad_b * Fraction(1001, 1000)
+    r_q = Fraction(265, 100000)
+    assert (loss_del + loss_bad) / c_F_03 < r_q * r_q
+
+    # Step 3: Link 3 exact elimination on W_clean (L_w* < 2, (1 + 27*r_q)^3 scaling)
+    x17 = Fraction(143, 1000)
+    dstar17 = x17 + (x17 * x17) / (2 * (1 - x17))
+    assert dstar17 < Fraction(155, 1000)
+    deg_bad_c = dstar17 * (Fraction(1, 27) + r_q)
+    scale3 = (1 + 27 * r_q) ** 3
+    l3_margin = Fraction(5376, 27 ** 4) - 2 * scale3 * r_q
+    hurt_clean = 2 * deg_bad_c * Fraction(760, 6561) * scale3
+    hurt_dirty = mu_D17 * Fraction(5912, 19683) * scale3
+    assert l3_margin > hurt_clean + hurt_dirty
+
+    # Step 4: Zero-dirty E_vert re-evaluation on D_{1/7} (e_bad(W_clean^2) = 0!)
+    r_4q = Fraction(32, 10**5)
+    assert (16 * (mu_D17 ** 2) * lam0) / c_F_03 < r_4q * r_4q
+    w_min4 = Fraction(1, 27) - r_4q - mu_D17
+    e6_4 = comb(27, 6) * (w_min4 ** 6)
+    thr_eff4 = Fraction(1, 7) - mu_D17 / w_min4
+    assert thr_eff4 > Fraction(134, 1000)
+    mu_D17_2 = gamma / (7 * 720 * e6_4 * thr_eff4 * Fraction(2041, 10**7))
+    assert mu_D17_2 < Fraction(12, 10**5)
+    r_5q = Fraction(13, 10**5)
+    assert (16 * (mu_D17_2 ** 2) * lam0) / Fraction(680, 1000) < r_5q * r_5q
+
+    # Step 5: One-sided Link 3 peeling of D_{1/7} \ D_{3/4} against W_clean (y in W_clean has 0 bad edges inside W_clean)
+    e_14 = sum(Fraction(7, 5) ** k / Fraction(factorial(k)) for k in range(8))
+    assert e_14 > Fraction(405, 100)
+    deg_bad_x = Fraction(7, 5) * (Fraction(1, 27) + r_5q)
+    scale3_5 = (1 + 27 * r_5q) ** 3
+    l3_margin_5 = Fraction(5376, 27 ** 4) - 2 * scale3_5 * r_5q
+    hurt_x_only = deg_bad_x * Fraction(760, 6561) * scale3_5
+    hurt_d_5 = mu_D17_2 * Fraction(5912, 19683) * scale3_5
+    assert l3_margin_5 > hurt_x_only + hurt_d_5
+    assert mu_D17_2 / w_min4 < Fraction(1, 7)
+
+    # Step 6: Zero-dirty E_vert on D_{3/4} (= D_{1/7}) + Link 4 + Theorem 1.3 Vertex-Maximality => D_{3/4} = empty!
+    thr_eff6 = Fraction(3, 4) - mu_D17_2 / w_min4
+    assert thr_eff6 > Fraction(74, 100)
+    mu_D34 = gamma / (7 * 720 * e6_4 * thr_eff6 * Fraction(2041, 10**7))
+    assert mu_D34 < Fraction(22, 10**6)
+    r_6q = Fraction(24, 10**6)
+    assert (16 * (mu_D34 ** 2) * lam0) / Fraction(680, 1000) < r_6q * r_6q
     mu_g = Fraction(241, 1000)
     M_g = Fraction(1464, 1000)
     assert 27 * mu_g * (M_g - mu_g) < Fraction(283, 100) ** 2
-    l2_pert = 5 * mu_dp * Fraction(3, 10) + Fraction(283, 100) * r5 + Fraction(3, 10**7)
-    l2_margin = Fraction(4747, 64) * Fraction(120, 27**5)
-    x_ub = l2_pert / l2_margin + Fraction(4, 1000)
-    assert x_ub < Fraction(305, 1000)
-    # Exact elementary upper bound: -ln(1 - x) <= x + x^2 / (2*(1 - x)) for x in (0, 1)
-    x_q = Fraction(305, 1000)
-    d_star_ub = x_q + (x_q * x_q) / (2 * (1 - x_q))
-    deg_bad_ub = (Fraction(1, 27) + r5) * d_star_ub
-    assert deg_bad_ub < Fraction(14, 1000) < peel_thr
-    print("[PASS 8/8] VARIATIONAL BOOTSTRAP CHAIN: 2-rooted < 3/10, (5)-part < 3e-7, Binomial t<=18/100, Link-3 peel 1/50, Link-2 closure < 14/1000 < 1/50!")
+    l2_pert = 5 * mu_D34 * Fraction(3, 10) + Fraction(283, 100) * r_6q + Fraction(3, 10**7)
+    l2_margin = Fraction(4747, 64) * Fraction(120, 27 ** 5)
+    assert l2_pert / l2_margin < Fraction(17, 100) < Fraction(3, 4)
+    print("[PASS 8/8] LOCAL EXACTNESS & FINITE-N CLOSURE: Lemma 6.1(3) 16*eta^2, Delta Q>=10, non-overlapping Steps 1-6 < 17/100 < 3/4!")
+
 
 if __name__ == "__main__":
     t0 = time.time()

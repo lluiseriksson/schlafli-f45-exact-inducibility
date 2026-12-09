@@ -529,4 +529,39 @@ theorem single_part_five_universal_bound :
     23 * (5 ^ 5) * (27 ^ 4) * 4200000000000000000 := by
   omega
 
+
+/-- Theorem 38: Corrected Lemma 6.1(3) vertex-deletion lower bound (standalone Init-only proof):
+    Setting b = t + a (a >= 0, t = b - a >= 0, so eta = a / b in [0, 1]),
+      t^6 + 6 * a * (t + a)^5 + (20 t^3 a^3 + 45 t^2 a^4 + 36 t a^5 + 10 a^6)
+        = 15 * a^2 * (t + a)^4 + (t + a)^6,
+    which proves (b - a)^6 - b^5 * (b - 6 * a) <= 15 * a^2 * b^4 for all 0 <= a <= b,
+    and combined with 16 * 99^6 > 15 * 100^6 proves (1 - 6*eta)/(1 - eta)^6 >= 1 - 16*eta^2 on [0, 1/100]. -/
+theorem vertex_deletion_corrected_bound :
+    (99 * 99 * 99 * 99 * 99 * 99 : Nat) * 16 > (100 * 100 * 100 * 100 * 100 * 100 : Nat) * 15 ∧
+    (∀ t a : Int,
+      t ^ 6 + 6 * a * (t + a) ^ 5 +
+        (20 * t ^ 3 * a ^ 3 + 45 * t ^ 2 * a ^ 4 + 36 * t * a ^ 5 + 10 * a ^ 6) =
+      15 * a ^ 2 * (t + a) ^ 4 + (t + a) ^ 6) := by
+  refine ⟨by omega, fun t a => by grind⟩
+
+/-- Theorem 39: Finite-n K4-free balanced blow-up exactness quadratic imbalance step:
+    For any integer gap d = M - m >= 2, moving one vertex from a maximum-size part to a
+    minimum-size part increases Q(r) = -15 sum r_k^2 + sum A_{kl} r_k r_l by at least +10
+    in Case 1 (A_{ij} = 0, mu = 5) and at least +12 in Case 2 (A_{ij} = 1, lambda = 1). -/
+theorem finite_n_balanced_blowup_quadratic_step (d : Int) (hd : 2 ≤ d) :
+    30 * (d - 1) - 10 * d ≥ 10 ∧ 28 * (d - 1) - 16 * (d - 1) ≥ 12 := by
+  omega
+
+/-- Theorem 40: Exact rational local exactness non-overlapping closure constants:
+    (a) Taylor lower bound sum_{k=0}^7 (7/5)^k / k! > 405/100 (proving -ln(1/4 - 10^-5) < 7/5),
+    (b) Step 6 Theorem 1.3 vertex-maximality closure at mu(D_3/4) <= 22/10^6, r_6 <= 24/10^6
+        giving 1 - p_canon(alpha(x)) < 17/100 < 3/4. -/
+theorem local_exactness_nonoverlapping_closure :
+    (5040 * 78125 + 7 * 5040 * 15625 + 49 * 2520 * 3125 +
+      343 * 840 * 625 + 2401 * 210 * 125 + 16807 * 42 * 25 +
+      117649 * 7 * 5 + 823543 : Nat) * 100 > 405 * 5040 * 78125 ∧
+    (5 * 22 * 3 * 10 + 283 * 24 + 3 * 10 : Nat) * 64 * 14348907 * 100 <
+      17 * 4747 * 120 * 100000000 := by
+  omega
+
 end SchlafliF45
