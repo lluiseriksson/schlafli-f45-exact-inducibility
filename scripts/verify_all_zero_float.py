@@ -508,7 +508,8 @@ def verify_unconditional_n7_and_R5(targets, blocks, masks, s5):
     q3, gv3 = eval_Gb_action(c5_d["v_int"])
     res3 = max(abs(u_pC5[g] - gv3[g]) for g in range(1044))
     t3_target = pC5_exact - Fraction(c5_d["pC5_lab_lb_target"])
-    assert t3_target > res3 and q3 * rhs_q < (t3_target - res3) ** 2
+    rhs_2e8 = (1 + beta2 * Fraction(2, 10 ** 8)) * Fraction(2, 10 ** 8)
+    assert t3_target > res3 and q3 * rhs_q < (t3_target - res3) ** 2 and q3 * rhs_2e8 < (t3_target - res3) ** 2
     pC5_lb = Fraction(c5_d["pC5_lab_lb_target"])
     print("[PASS 4/8] EXACT RATIONAL R5 & C5 CONCENTRATION DUALS (p_lab(C5) > " + str(pC5_lb) + "): p(R5) > 176/10^5, ||w - w*||_2 < 572/10000 < 7/100!")
 
@@ -638,23 +639,23 @@ def verify_variational_bootstrap_exact():
     thr_eff = Fraction(1, 7) - alpha_shift
     assert thr_eff > Fraction(132, 1000)
     w_drop = w_min - mu_m17
-    e6_lb = comb(26, 6) * (w_min ** 6) + comb(26, 5) * (w_min ** 5) * w_drop
+    # Uniform min-product lower bound across all T in C(27,6): prod_{j in T} w'_j >= w_min^5 * (w_min - mu_m17)
+    p6_min_sum = comb(27, 6) * (w_min ** 5) * w_drop
     e4_25 = comb(25, 4) * (Fraction(1, 25) ** 4)
-    p_dirty6 = (ebad_b / 2) * e4_25 / e6_lb
-    net_v = Fraction(132, 1000) * Fraction(1937, 10**7) - Fraction(1, 100) * p_dirty6
-    assert net_v > 0
-    mu_D17 = gamma / (7 * 720 * e6_lb * net_v)
-    assert mu_D17 < Fraction(29, 10**5)
+    ev_lb = p6_min_sum * Fraction(132, 1000) * Fraction(1937, 10**7) - Fraction(1, 100) * (ebad_b / 2) * e4_25
+    assert ev_lb > 0
+    mu_D17 = gamma / (7 * 720 * ev_lb)
+    assert mu_D17 < Fraction(30, 10**5)
 
-    # Step 2: Link 4 contraction on W_clean = [0,1] \ D_{1/7} using EXACT c_F(3/100) = 0.48508 > 48/100
+    # Step 2: Link 4 contraction on W_clean = [0,1] \ D_{1/7} using EXACT c_F(3/100)=48/100 and lam_cert
     c_F_03 = Fraction(48, 100)
     c_F_001 = Fraction(67, 100)
-    loss_del = 16 * (mu_D17 ** 2) * lam0
+    loss_del = 16 * (mu_D17 ** 2) * lam_cert
     loss_bad = Fraction(9, 4) * ebad_b * Fraction(1001, 1000)
     r_q = Fraction(270, 100000)
     assert (loss_del + loss_bad) / c_F_03 < r_q * r_q
 
-    # Step 3: Link 3 exact elimination on W_clean (L_w* < 2, (1 + 27*r_q)^3 scaling)
+    # Step 3: Link 3 exact elimination on W_clean (including +12*ebad_b for bad pairs among 4 unrooted vertices)
     x17 = Fraction(143, 1000)
     dstar17 = x17 + (x17 * x17) / (2 * (1 - x17))
     assert dstar17 < Fraction(155, 1000)
@@ -663,11 +664,12 @@ def verify_variational_bootstrap_exact():
     l3_margin = Fraction(5376, 27 ** 4) - 2 * scale3 * r_q
     hurt_clean = 2 * deg_bad_c * Fraction(760, 6561) * scale3
     hurt_dirty = mu_D17 * Fraction(5912, 19683) * scale3
-    assert l3_margin > hurt_clean + hurt_dirty
+    hurt_unrooted = 12 * ebad_b
+    assert l3_margin > hurt_clean + hurt_dirty + hurt_unrooted
 
-    # Step 4: Zero-dirty E_vert re-evaluation on D_{1/7} (e_bad(W_clean^2) = 0!)
-    r_4q = Fraction(37, 10**5)
-    assert (16 * (mu_D17 ** 2) * lam0) / c_F_03 < r_4q * r_4q
+    # Step 4: Zero-dirty E_vert re-evaluation on D_{1/7} (e_bad(W_clean^2) = 0!, uses lam_cert)
+    r_4q = Fraction(38, 10**5)
+    assert (16 * (mu_D17 ** 2) * lam_cert) / c_F_03 < r_4q * r_4q
     w_min4 = Fraction(1, 27) - r_4q - mu_D17
     e6_4 = comb(27, 6) * (w_min4 ** 6)
     thr_eff4 = Fraction(1, 7) - mu_D17 / w_min4
@@ -675,7 +677,7 @@ def verify_variational_bootstrap_exact():
     mu_D17_2 = gamma / (7 * 720 * e6_4 * thr_eff4 * Fraction(2041, 10**7))
     assert mu_D17_2 < Fraction(12, 10**5)
     r_5q = Fraction(13, 10**5)
-    assert (16 * (mu_D17_2 ** 2) * lam0) / c_F_001 < r_5q * r_5q
+    assert (16 * (mu_D17_2 ** 2) * lam_cert) / c_F_001 < r_5q * r_5q
 
     # Step 5: One-sided Link 3 peeling of D_{1/7} \ D_{3/4} against W_clean (y in W_clean has 0 bad edges inside W_clean)
     e_14 = sum(Fraction(7, 5) ** k / Fraction(factorial(k)) for k in range(8))
@@ -694,11 +696,13 @@ def verify_variational_bootstrap_exact():
     mu_D34 = gamma / (7 * 720 * e6_4 * thr_eff6 * Fraction(2041, 10**7))
     assert mu_D34 < Fraction(22, 10**6)
     r_6q = Fraction(24, 10**6)
-    assert (16 * (mu_D34 ** 2) * lam0) / c_F_001 < r_6q * r_6q
-    mu_g = Fraction(241, 1000)
+    assert (16 * (mu_D34 ** 2) * lam_cert) / c_F_001 < r_6q * r_6q
+    mu_g = Fraction(243, 1000)
     M_g = Fraction(1464, 1000)
-    assert 27 * mu_g * (M_g - mu_g) < Fraction(283, 100) ** 2
-    l2_pert = 5 * mu_D34 * Fraction(3, 10) + Fraction(283, 100) * r_6q + Fraction(3, 10**7)
+    assert 5 * Fraction(243, 40) * lam_cert < M_g
+    assert 5 * ((1 + 55 * r_6q) ** 5) * lam_cert / ((1 - 27 * r_6q) * ((1 - mu_D34) ** 5)) < mu_g
+    assert 27 * mu_g * (M_g - mu_g) < Fraction(284, 100) ** 2
+    l2_pert = 5 * mu_D34 * Fraction(3, 10) + Fraction(284, 100) * r_6q + Fraction(3, 10**7)
     l2_margin = Fraction(4747, 64) * Fraction(120, 27 ** 5)
     assert l2_pert / l2_margin < Fraction(17, 100) < Fraction(3, 4)
     print("[PASS 8/8] LOCAL EXACTNESS & FINITE-N CLOSURE: Lemma 6.1(3) 16*eta^2, Delta Q>=10, non-overlapping Steps 1-6 < 17/100 < 3/4!")
