@@ -734,88 +734,98 @@ def verify_variational_bootstrap_exact():
     # Exact polynomial check: (1 - eta)^6 >= (99/100)^6 > 15/16
     assert Fraction(99, 100) ** 6 > Fraction(15, 16)
 
-    # 3. Finite-n K4-free balanced blow-up quadratic imbalance step (Delta Q >= 10)
+    # 3. Finite-n K4-free balanced blow-up quadratic imbalance step (Delta Q >= 10, Case 2 >= 16)
     for d in range(2, 30):
         assert 30 * (d - 1) - 10 * d >= 10
-        assert 28 * (d - 1) - 16 * (d - 1) >= 12
+        assert 32 * (d - 1) - 16 * (d - 1) >= 16
 
-    # 4. Complete 6-step non-overlapping, truncated-slack, bad-pair-corrected local exactness closure
-    # Basin: |w_i - 1/27| <= 1/200 for all i in [27], e_bad_ord <= 3/(2*10^6) = 1.5e-6
+    # 4. Complete 6-step non-overlapping, truncated-slack, ALL-ORDER (k=1..4) local exactness closure
+    # Basin: |w_i - 1/27| <= 1/200 for all i in [27], e_bad_ord <= 5/10^7
     w_min = Fraction(1, 27) - Fraction(1, 200)
-    ebad_b = Fraction(3, 2 * 10**6)
-    # Step 1: Markov pre-bound on D_{1/7} + alpha^(D) L1-shift correction + non-overlapping truncated E_vert (s0 = 1/100)
+    ebad_b = Fraction(5, 10**7)
+    # Step 1: Markov pre-bound on D_{1/7} + alpha^(D) L1-shift + uniform min-product + Maclaurin dirty subtraction
     mu_m17 = ebad_b / (w_min / 7)
-    alpha_shift = mu_m17 / w_min
-    thr_eff = Fraction(1, 7) - alpha_shift
-    assert thr_eff > Fraction(132, 1000)
+    thr_eff = Fraction(1, 7) - mu_m17 / w_min
+    assert thr_eff > Fraction(139, 1000)
     w_drop = w_min - mu_m17
-    # Uniform min-product lower bound across all T in C(27,6): prod_{j in T} w'_j >= w_min^5 * (w_min - mu_m17)
     p6_min_sum = comb(27, 6) * (w_min ** 5) * w_drop
     e4_25 = comb(25, 4) * (Fraction(1, 25) ** 4)
-    ev_lb = p6_min_sum * Fraction(132, 1000) * Fraction(1937, 10**7) - Fraction(1, 100) * (ebad_b / 2) * e4_25
+    ev_lb = p6_min_sum * Fraction(139, 1000) * Fraction(1937, 10**7) - Fraction(1, 100) * (ebad_b / 2) * e4_25
     assert ev_lb > 0
     mu_D17 = gamma / (7 * 720 * ev_lb)
-    assert mu_D17 < Fraction(30, 10**5)
+    assert mu_D17 < Fraction(27, 10**5)
 
-    # Step 2: Link 4 contraction on W_clean = [0,1] \ D_{1/7} using EXACT c_F(3/100)=48/100 and lam_cert
+    # Step 2: Link 4 contraction on W_clean = [0,1] \ D_{1/7} using EXACT factor 15*(3/10) = 9/2 and lam_cert
     c_F_03 = Fraction(48, 100)
     c_F_001 = Fraction(67, 100)
     loss_del = 16 * (mu_D17 ** 2) * lam_cert
-    loss_bad = Fraction(9, 4) * ebad_b * Fraction(1001, 1000)
-    r_q = Fraction(270, 100000)
+    assert Fraction(1, 1) / ((1 - mu_D17) ** 2) < Fraction(1001, 1000)
+    loss_bad = Fraction(9, 2) * ebad_b * Fraction(1001, 1000)
+    r_q = Fraction(220, 100000)
     assert (loss_del + loss_bad) / c_F_03 < r_q * r_q
 
-    # Step 3: Link 3 exact elimination on W_clean (including +12*ebad_b for bad pairs among 4 unrooted vertices)
+    # Step 3: Link 3 exact ALL-ORDER (k=1,2,3,4) elimination on W_clean
+    # Unique dominant corner via p_u*p_v <= 4^-10 => sum_{v!=j*} p_v < 6/10^5
+    assert 26 * Fraction(1, 4**10) / (Fraction(6, 7) - Fraction(14, 10**4)) < Fraction(6, 10**5)
     x17 = Fraction(143, 1000)
+    assert Fraction(1, 7) + Fraction(6, 10**5) < x17
     dstar17 = x17 + (x17 * x17) / (2 * (1 - x17))
     assert dstar17 < Fraction(155, 1000)
     deg_bad_c = dstar17 * (Fraction(1, 27) + r_q)
+    p_xy = 2 * deg_bad_c
     scale3 = (1 + 27 * r_q) ** 3
+    scale2 = (1 + 27 * r_q) ** 2
     l3_margin = Fraction(5376, 27 ** 4) - 2 * scale3 * r_q
-    hurt_clean = 2 * deg_bad_c * Fraction(760, 6561) * scale3
-    hurt_dirty = mu_D17 * Fraction(5912, 19683) * scale3
-    hurt_unrooted = 12 * ebad_b
-    assert l3_margin > hurt_clean + hurt_dirty + hurt_unrooted
+    h3_k1 = p_xy * Fraction(760, 6561) * scale3
+    h3_k2 = Fraction(6 * 342, 729) * (p_xy ** 2) * scale2
+    h3_k34 = 8 * (p_xy ** 3)
+    h3_dirty = mu_D17 * Fraction(5912, 19683) * scale3 + 24 * mu_D17 * p_xy + 12 * (mu_D17 ** 2)
+    h3_unr = 12 * ebad_b
+    assert l3_margin > h3_k1 + h3_k2 + h3_k34 + h3_dirty + h3_unr
 
     # Step 4: Zero-dirty E_vert re-evaluation on D_{1/7} (e_bad(W_clean^2) = 0!, uses lam_cert)
-    r_4q = Fraction(38, 10**5)
+    r_4q = Fraction(34, 10**5)
     assert (16 * (mu_D17 ** 2) * lam_cert) / c_F_03 < r_4q * r_4q
     w_min4 = Fraction(1, 27) - r_4q - mu_D17
     e6_4 = comb(27, 6) * (w_min4 ** 6)
     thr_eff4 = Fraction(1, 7) - mu_D17 / w_min4
-    assert thr_eff4 > Fraction(134, 1000)
+    assert thr_eff4 > Fraction(135, 1000)
     mu_D17_2 = gamma / (7 * 720 * e6_4 * thr_eff4 * Fraction(2041, 10**7))
     assert mu_D17_2 < Fraction(12, 10**5)
     r_5q = Fraction(13, 10**5)
     assert (16 * (mu_D17_2 ** 2) * lam_cert) / c_F_001 < r_5q * r_5q
 
-    # Step 5: One-sided Link 3 peeling of D_{1/7} \ D_{3/4} against W_clean (y in W_clean has 0 bad edges inside W_clean)
-    e_14 = sum(Fraction(7, 5) ** k / Fraction(factorial(k)) for k in range(8))
-    assert e_14 > Fraction(405, 100)
-    deg_bad_x = Fraction(7, 5) * (Fraction(1, 27) + r_5q)
+    # Step 5: ALL-ORDER (k=1,2,3,4) one-sided Link 3 peeling of D_{1/7} \ D_{1/2} against W_clean
+    assert 26 * Fraction(1, 4**10) / (Fraction(1, 2) - Fraction(14, 10**4)) < Fraction(6, 10**5)
+    e_07 = sum(Fraction(7, 10) ** k / Fraction(factorial(k)) for k in range(6))
+    assert e_07 > Fraction(1, Fraction(1, 2) - Fraction(6, 10**5))
+    deg_bad_x = Fraction(7, 10) * (Fraction(1, 27) + r_5q)
     scale3_5 = (1 + 27 * r_5q) ** 3
+    scale2_5 = (1 + 27 * r_5q) ** 2
     l3_margin_5 = Fraction(5376, 27 ** 4) - 2 * scale3_5 * r_5q
-    hurt_x_only = deg_bad_x * Fraction(760, 6561) * scale3_5
-    hurt_d_5 = mu_D17_2 * Fraction(5912, 19683) * scale3_5
-    assert l3_margin_5 > hurt_x_only + hurt_d_5
+    h5_k1 = deg_bad_x * Fraction(760, 6561) * scale3_5
+    h5_k2 = Fraction(6 * 208, 729) * (deg_bad_x ** 2) * scale2_5
+    h5_k34 = 8 * (deg_bad_x ** 3)
+    h5_dirty = mu_D17_2 * Fraction(5912, 19683) * scale3_5 + 24 * mu_D17_2 * deg_bad_x + 12 * (mu_D17_2 ** 2)
+    assert l3_margin_5 > h5_k1 + h5_k2 + h5_k34 + h5_dirty
     assert mu_D17_2 / w_min4 < Fraction(1, 7)
 
-    # Step 6: Zero-dirty E_vert on D_{3/4} (= D_{1/7}) + Link 4 + Theorem 1.3 Vertex-Maximality => D_{3/4} = empty!
-    thr_eff6 = Fraction(3, 4) - mu_D17_2 / w_min4
-    assert thr_eff6 > Fraction(74, 100)
-    mu_D34 = gamma / (7 * 720 * e6_4 * thr_eff6 * Fraction(2041, 10**7))
-    assert mu_D34 < Fraction(22, 10**6)
-    r_6q = Fraction(24, 10**6)
-    assert (16 * (mu_D34 ** 2) * lam_cert) / c_F_001 < r_6q * r_6q
-    mu_g = Fraction(243, 1000)
+    # Step 6: Zero-dirty E_vert on D_{1/2} (= D_{1/7}) + Link 4 + Theorem 1.3 Vertex-Maximality => D_{1/2} = empty!
+    thr_eff6 = Fraction(1, 2) - mu_D17_2 / w_min4
+    assert thr_eff6 > Fraction(49, 100)
+    mu_D12 = gamma / (7 * 720 * e6_4 * thr_eff6 * Fraction(2041, 10**7))
+    assert mu_D12 < Fraction(33, 10**6)
+    r_6q = Fraction(36, 10**6)
+    assert (16 * (mu_D12 ** 2) * lam_cert) / c_F_001 < r_6q * r_6q
+    mu_g = Fraction(244, 1000)
     M_g = Fraction(1464, 1000)
     assert 5 * Fraction(243, 40) * lam_cert < M_g
-    assert 5 * ((1 + 55 * r_6q) ** 5) * lam_cert / ((1 - 27 * r_6q) * ((1 - mu_D34) ** 5)) < mu_g
-    assert 27 * mu_g * (M_g - mu_g) < Fraction(284, 100) ** 2
-    l2_pert = 5 * mu_D34 * Fraction(3, 10) + Fraction(284, 100) * r_6q + Fraction(3, 10**7)
+    assert 5 * ((1 + 55 * r_6q) ** 5) * lam_cert / ((1 - 27 * r_6q) * ((1 - mu_D12) ** 5)) < mu_g
+    assert 27 * mu_g * (M_g - mu_g) < Fraction(285, 100) ** 2
+    l2_pert = 5 * mu_D12 * Fraction(3, 10) + Fraction(285, 100) * r_6q + Fraction(3, 10**7)
     l2_margin = Fraction(4747, 64) * Fraction(120, 27 ** 5)
-    assert l2_pert / l2_margin < Fraction(17, 100) < Fraction(3, 4)
-    print("[PASS 8/8] LOCAL EXACTNESS & FINITE-N CLOSURE: Lemma 6.1(3) 16*eta^2, Delta Q>=10, non-overlapping Steps 1-6 < 17/100 < 3/4!")
+    assert l2_pert / l2_margin < Fraction(1, 4) < Fraction(1, 2)
+    print("[PASS 8/8] LOCAL EXACTNESS & FINITE-N CLOSURE: Lemma 6.1(3) 16*eta^2, Delta Q>=10, ALL-ORDER Steps 1-6 < 1/4 < 1/2!")
 
 
 if __name__ == "__main__":

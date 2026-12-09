@@ -553,15 +553,14 @@ theorem finite_n_balanced_blowup_quadratic_step (d : Int) (hd : 2 ≤ d) :
   omega
 
 /-- Theorem 40: Exact rational local exactness non-overlapping closure constants:
-    (a) Taylor lower bound sum_{k=0}^7 (7/5)^k / k! > 405/100 (proving -ln(1/4 - 10^-5) < 7/5),
-    (b) Step 6 Theorem 1.3 vertex-maximality closure at mu(D_3/4) <= 22/10^6, r_6 <= 24/10^6
-        with Bhatia-Davis gradient norm bound 284/100 giving 1 - p_canon(alpha(x)) < 17/100 < 3/4. -/
+    (a) Taylor lower bound sum_{k=0}^5 (7/10)^k / k! > (1/2 - 6/10^5)^{-1} (proving -ln(1/2 - 6*10^-5) < 7/10),
+    (b) Step 6 Theorem 1.3 vertex-maximality closure at mu(D_1/2) <= 33/10^6, r_6 <= 36/10^6
+        with Bhatia-Davis gradient norm bound 285/100 giving 1 - p_canon(alpha(x)) < 1/4 < 1/2. -/
 theorem local_exactness_nonoverlapping_closure :
-    (5040 * 78125 + 7 * 5040 * 15625 + 49 * 2520 * 3125 +
-      343 * 840 * 625 + 2401 * 210 * 125 + 16807 * 42 * 25 +
-      117649 * 7 * 5 + 823543 : Nat) * 100 > 405 * 5040 * 78125 ∧
-    (5 * 22 * 3 * 10 + 284 * 24 + 3 * 10 : Nat) * 64 * 14348907 * 100 <
-      17 * 4747 * 120 * 100000000 := by
+    (120 * 100000 + 120 * 70000 + 60 * 49000 +
+      20 * 34300 + 5 * 24010 + 16807 : Nat) * 49994 > 120 * 100000 * 100000 ∧
+    (5 * 33 * 3 * 10 + 285 * 36 + 3 * 10 : Nat) * 64 * 14348907 * 4 <
+      4747 * 120 * 100000000 := by
   omega
 
 end SchlafliF45

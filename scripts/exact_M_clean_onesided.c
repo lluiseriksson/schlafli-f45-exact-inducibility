@@ -85,9 +85,62 @@ static void check_onesided(const char *label, int u, int v, int is_edge) {
     printf("  max hurt (ey=A[v,w] fix): %d / 19683 = %.6f !!\n", max_hurt_ey_canon, (double)max_hurt_ey_canon/19683.0);
 }
 
+static void check_k2(const char *label, int u, int v, int is_edge, int exp_x, int exp_xy) {
+    int max_x = 0, max_xy = 0;
+    for (int w1 = 0; w1 < 27; w1++)
+    for (int w2 = 0; w2 < 27; w2++) {
+        int sum_x = 0, sum_xy = 0;
+        for (int p3 = 0; p3 < 27; p3++)
+        for (int p4 = 0; p4 < 27; p4++) {
+            int pts[6] = {u, v, p3, p4, w1, w2};
+            int ip_i[15], ip_j[15], nip = 0;
+            for (int i = 0; i < 6; i++)
+                for (int j = i+1; j < 6; j++)
+                    if (pts[i] == pts[j]) { ip_i[nip] = i; ip_j[nip] = j; nip++; }
+            int M[6][6] = {{0}};
+            for (int i = 0; i < 6; i++)
+                for (int j = 0; j < 6; j++)
+                    M[i][j] = (pts[i] != pts[j]) ? A[pts[i]][pts[j]] : 0;
+            int best_x = 0, best_xy = 0;
+            for (int im = 0; im < (1 << nip); im++) {
+                for (int b = 0; b < nip; b++) M[ip_i[b]][ip_j[b]] = M[ip_j[b]][ip_i[b]] = (im >> b) & 1;
+                int cx4 = (w1 == u) ? M[0][4] : A[u][w1];
+                int cx5 = (w2 == u) ? M[0][5] : A[u][w2];
+                int cy4 = (w1 == v) ? M[1][4] : A[v][w1];
+                int cy5 = (w2 == v) ? M[1][5] : A[v][w2];
+                M[0][4]=M[4][0]=cx4; M[0][5]=M[5][0]=cx5;
+                M[1][4]=M[4][1]=cy4; M[1][5]=M[5][1]=cy5;
+                M[0][1]=M[1][0]=0; int c0 = is_F45(M);
+                M[0][1]=M[1][0]=1; int c1 = is_F45(M);
+                int cd = c1 - c0;
+                for (int m4 = 0; m4 < 16; m4++) {
+                    int ex4 = m4 & 1, ex5 = (m4>>1)&1, ey4 = (m4>>2)&1, ey5 = (m4>>3)&1;
+                    M[0][4]=M[4][0]=ex4; M[0][5]=M[5][0]=ex5;
+                    M[1][4]=M[4][1]=ey4; M[1][5]=M[5][1]=ey5;
+                    M[0][1]=M[1][0]=0; int b0 = is_F45(M);
+                    M[0][1]=M[1][0]=1; int b1 = is_F45(M);
+                    int h = is_edge ? (cd - (b1 - b0)) : ((b1 - b0) - cd);
+                    if (h > best_xy) best_xy = h;
+                    if (ey4 == cy4 && ey5 == cy5 && h > best_x) best_x = h;
+                }
+                if (best_x == 2 && best_xy == 2) break;
+            }
+            sum_x += best_x;
+            sum_xy += best_xy;
+        }
+        if (sum_x > max_x) max_x = sum_x;
+        if (sum_xy > max_xy) max_xy = sum_xy;
+    }
+    printf("%s k=2 MULTI-BAD HURT (any H_i): x-only=%d/729 (C2_x=6*%d/729), x+y=%d/729 (C2_xy=6*%d/729)\n",
+           label, max_x, max_x, max_xy, max_xy);
+    if (max_x != exp_x || max_xy != exp_xy) { fprintf(stderr, "MISMATCH!\n"); exit(1); }
+}
+
 int main(void) {
     init_schlafli();
     check_onesided("EDGE (0,7)", 0, 7, 1);
     check_onesided("NON-EDGE (0,1)", 0, 1, 0);
+    check_k2("EDGE (0,7)", 0, 7, 1, 208, 342);
+    check_k2("NON-EDGE (0,1)", 0, 1, 0, 128, 230);
     return 0;
 }
