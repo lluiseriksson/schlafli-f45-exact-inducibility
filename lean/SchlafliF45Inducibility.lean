@@ -513,13 +513,20 @@ theorem binomial_max_weight_bound :
     (345600 * 10000 - 7174453) * (100 ^ 6) * (5 ^ 5) * 531441 := by
   decide
 
-/-- Theorem 36: Exact Link-3 peeling + Link-2 variational closure (using rational -ln(1-x) <= x/(1-x)):
-    With one-sided hurt 760/6561, peel threshold 1/50, mu(D') <= 37/10^6, r_5 <= 38/10^6,
-    the Link-2 perturbation x = (5*mu(D')*(3/10) + (283/100)*r_5) / ((4747/64)*(120/27^5)) + 4/1000
-    satisfies x < 27/100 and (1/27 + 38/10^6) * (27/73) < 1/50. -/
+/-- Theorem 36: Exact Link-3 peeling + Link-2 variational closure (with exact 4/3 Markov
+    mu(D') <= 42/10^6, r_5 <= 43/10^6, single-part (5) term +3/10^7, and exact elementary
+    bound -ln(1-x) <= x + x^2/(2(1-x)) at x = 305/1000 = 61/200):
+    (1/27 + 43/10^6) * (61/200 + 61^2/(2*200*139)) < 1/50. -/
 theorem variational_peeling_closure :
     4 * 760 * 10000 + 2 * 6561 * 50 < 98 * 6561 * 50 ∧
-    (1000000 + 27 * 38) * 27 * 50 < 27 * 1000000 * 73 := by
+    (1000000 + 27 * 43) * (61 * 278 + 61 * 61) * 50 < 27 * 1000000 * 200 * 278 := by
+  omega
+
+/-- Theorem 37: Universal single-part (5) contribution bound at w*:
+    (6/5)^5 * lam_cert / 27^4 < 23 / 10^8 (2,750x smaller than the Link-2 margin). -/
+theorem single_part_five_universal_bound :
+    (6 ^ 5) * 202317910092901717 * 100000000 <
+    23 * (5 ^ 5) * (27 ^ 4) * 4200000000000000000 := by
   omega
 
 end SchlafliF45

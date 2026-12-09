@@ -487,7 +487,30 @@ def verify_unconditional_n7_and_R5(targets, blocks, masks, s5):
     w_l2_sq_ub = Fraction(27, 8) * (t2_target / pR5_lb)
     assert w_l2_sq_ub < Fraction(572, 10000) ** 2
     assert w_l2_sq_ub < Fraction(7, 100) ** 2
-    print("[PASS 4/8] EXACT RATIONAL R5 CONCENTRATION DUALS: p(R5) > 176/10^5, ||w - w*||_2 < 572/10000 < 7/100!")
+
+    # Check exact rational p_lab(C5) dual from C5_4block_exact_cert.json using the SAME eval_Gb_action!
+    c4_cert = json.load(open(os.path.join(CERTS, "C5_4block_exact_cert.json")))
+    c5_d = c4_cert["pC5_dual"]
+    assert int(c5_d["beta"]) == beta and int(c5_d["V_SCALE"]) == V_SCALE
+    pC5_exact = Fraction(320, 177147)
+    u_pC5 = []
+    for g in range(1044):
+        m = masks[g]
+        adj = [[0] * 7 for _ in range(7)]
+        b = 0
+        for i in range(7):
+            for j in range(i + 1, 7):
+                if (m >> b) & 1:
+                    adj[i][j] = adj[j][i] = 1
+                b += 1
+        cnt = sum(1 for sub in combinations(range(7), 5) if all(sum(adj[u][v] for v in sub) == 2 for u in sub))
+        u_pC5.append(Fraction(cnt, 252) - pC5_exact)
+    q3, gv3 = eval_Gb_action(c5_d["v_int"])
+    res3 = max(abs(u_pC5[g] - gv3[g]) for g in range(1044))
+    t3_target = pC5_exact - Fraction(c5_d["pC5_lab_lb_target"])
+    assert t3_target > res3 and q3 * rhs_q < (t3_target - res3) ** 2
+    pC5_lb = Fraction(c5_d["pC5_lab_lb_target"])
+    print("[PASS 4/8] EXACT RATIONAL R5 & C5 CONCENTRATION DUALS (p_lab(C5) > " + str(pC5_lb) + "): p(R5) > 176/10^5, ||w - w*||_2 < 572/10000 < 7/100!")
 
 
 def verify_l2_concavity_rational():
@@ -556,44 +579,50 @@ def verify_C5_4block_concentration_exact():
 
 
 def verify_variational_bootstrap_exact():
-    # Pure rational verification of the universal 2-rooted bound, Binomial max-weight bound,
-    # and end-to-end variational closure constants!
+    # Pure rational verification of:
+    #   (1) universal 2-rooted bound (243/40)*lam_cert < 3/10
+    #   (2) universal 1-rooted & single-part (5) bound (6/5)^5 * lam_cert / 27^4 < 3/10^7
+    #   (3) Binomial max-weight bound at t = 18/100
+    #   (4) Link-3 peeling threshold 1/50 with exact one-sided hurt 760/6561
+    #   (5) Link-2 variational closure WITH exact 4/3 Markov (mu(D') <= 42/10^6, r_5 <= 43/10^6),
+    #       exact single-part (5) term +3/10^7, and exact rational bound -ln(1-x) <= x + x^2/(2*(1-x))!
     lam_k4 = Fraction(25600, 531441)
     lam0 = Fraction(345600, 7174453)
     lam_cert = Fraction(202317910092901717, 4200000000000000000)
     gap = lam_cert - lam0
     assert gap > 0 and gap < Fraction(11185, 10**12)
-    # 1. Universal 2-rooted F45-density bound: (243/40) * lam_cert < 3/10
-    m_pair = Fraction(243, 40) * lam_cert
-    assert m_pair < Fraction(3, 10)
-    # 2. Binomial max-weight bound at t = 18/100: 6*t*(1-t)^5 * (6/5)^5 * lam_k4 + lam0 * (5*t^6 + (1-5*t)^6) < lam0 - 1/10000
+    # 1. Universal 2-rooted F45-density bound
+    assert Fraction(243, 40) * lam_cert < Fraction(3, 10)
+    # 2. Universal 1-rooted & single-part (5) bound at w* (and <= 3/10^7 for ||w - w*||_2 <= 10^-3)
+    d5_wstar = (Fraction(6, 5) ** 5) * lam_cert * Fraction(1, 27 ** 4)
+    assert d5_wstar < Fraction(23, 10**8)
+    assert d5_wstar * Fraction(105, 100) < Fraction(3, 10**7)
+    # 3. Binomial max-weight bound at t = 18/100
     t = Fraction(18, 100)
     p_sch_ub = 6 * t * ((1 - t) ** 5) * (Fraction(6, 5) ** 5) * lam_k4
     sum6_ub = 5 * (t ** 6) + ((1 - 5 * t) ** 6)
     assert p_sch_ub + lam0 * sum6_ub < lam0 - Fraction(1, 10000)
-    # 3. Link-3 peeling threshold (using exact C-verified one-sided hurt 2280/19683 = 760/6561)
+    # 4. Link-3 peeling threshold (exact one-sided hurt 2280/19683 = 760/6561)
     hurt_edge = Fraction(760, 6561)
     peel_thr = Fraction(1, 50)
     l3_margin_safe = Fraction(98, 10000)
     assert 4 * hurt_edge * peel_thr + Fraction(2, 10000) < l3_margin_safe
-    # 4. Link-2 total perturbation at mu(D') <= 37/10^6 and r_5 <= 38/10^6:
-    mu_dp = Fraction(37, 10**6)
-    r5 = Fraction(38, 10**6)
-    # Bhatia-Davis L2 gradient bound: ||g - bar_g||_2 <= 283/100 (since 27 * 0.241 * (1.464 - 0.241) < (2.83)^2 = 8.0089)
+    # 5. Link-2 closure at mu(D') <= 42/10^6 (exact 4/3 Markov at threshold 3/4 + peeling 1/50), r_5 <= 43/10^6, + 3/10^7 single-part (5)!
+    mu_dp = Fraction(42, 10**6)
+    r5 = Fraction(43, 10**6)
     mu_g = Fraction(241, 1000)
     M_g = Fraction(1464, 1000)
     assert 27 * mu_g * (M_g - mu_g) < Fraction(283, 100) ** 2
-    l2_pert = 5 * mu_dp * Fraction(3, 10) + Fraction(283, 100) * r5
+    l2_pert = 5 * mu_dp * Fraction(3, 10) + Fraction(283, 100) * r5 + Fraction(3, 10**7)
     l2_margin = Fraction(4747, 64) * Fraction(120, 27**5)
-    # Verify 1 - p_canon <= l2_pert / l2_margin < 27/100, and (-ln(1 - 27/100 - 4/1000))/27 < 1/50!
-    # Using rational upper bound -ln(1 - x) <= x / (1 - x) for x in (0, 1):
     x_ub = l2_pert / l2_margin + Fraction(4, 1000)
-    assert x_ub < Fraction(27, 100)
-    d_star_ub = x_ub / (1 - x_ub)
+    assert x_ub < Fraction(305, 1000)
+    # Exact elementary upper bound: -ln(1 - x) <= x + x^2 / (2*(1 - x)) for x in (0, 1)
+    x_q = Fraction(305, 1000)
+    d_star_ub = x_q + (x_q * x_q) / (2 * (1 - x_q))
     deg_bad_ub = (Fraction(1, 27) + r5) * d_star_ub
-    assert deg_bad_ub < peel_thr
-    print("[PASS 8/8] VARIATIONAL BOOTSTRAP CHAIN: 2-rooted < 3/10, Binomial t<=18/100, Link-3 peel 1/50, Link-2 closure < 1/50!")
-
+    assert deg_bad_ub < Fraction(14, 1000) < peel_thr
+    print("[PASS 8/8] VARIATIONAL BOOTSTRAP CHAIN: 2-rooted < 3/10, (5)-part < 3e-7, Binomial t<=18/100, Link-3 peel 1/50, Link-2 closure < 14/1000 < 1/50!")
 
 if __name__ == "__main__":
     t0 = time.time()
