@@ -124,7 +124,117 @@ def verify_combinatorial_identities():
             bef += f45_lut[m0]
             aft += f45_lut[m0 ^ 1]
         assert bef == exp_b and aft == exp_a
-    print("[PASS 1/8] COMBINATORIAL IDENTITIES: SRG(27,10,1,5), 25920 F45 copies, c2=(1152,1080), Link-3 flips=(-672,-780)!")
+    # Theorem 1.1(1)(ii)-(iv): exact finite-graph Block-31 3-stage 27-part & 351-pair recovery on B
+    c5_list = [S for S in combinations(range(27), 5) if all(sum(A[u][v] for v in S) == 2 for u in S)]
+    assert len(c5_list) == 2592
+    def get_sigs(S):
+        sigs = {}
+        for v in range(27):
+            sigs.setdefault(tuple(A[v][u] for u in S), []).append(v)
+        return sigs
+    def get_U10(S):
+        return sorted(vs[0] for vs in get_sigs(S).values() if len(vs) == 1)
+    def forced_pairs_C5(S):
+        sigs = get_sigs(S)
+        v2b = {v: vs for vs in sigs.values() for v in vs}
+        out = set()
+        for i in range(27):
+            for j in range(i + 1, 27):
+                bi, bj = v2b[i], v2b[j]
+                if bi is bj:
+                    continue
+                if len({A[x][y] for x in bi for y in bj}) == 1:
+                    out.add((i, j))
+        return out
+    def embeds_BE(n_v, E):
+        mp = [-1] * n_v
+        mp[0] = 0
+        def bt(k):
+            if k == n_v:
+                return True
+            for c in range(27):
+                ok = True
+                for p in range(k):
+                    cp = mp[p]
+                    if (E[k][p] != 0) if cp == c else (E[k][p] != A[c][cp]):
+                        ok = False
+                        break
+                if ok:
+                    mp[k] = c
+                    if bt(k + 1):
+                        return True
+            return False
+        return bt(1)
+    C0 = c5_list[0]
+    sigs0 = get_sigs(C0)
+    U0 = get_U10(C0)
+    assert len(U0) == 10
+    # (iii) Bucket separation: every u in U0 separated from every other valid bucket by >= 2 forced v in U0
+    for u in U0:
+        su = tuple(A[u][x] for x in C0)
+        for sig, vs in sigs0.items():
+            if sig == su:
+                continue
+            sep = sum(1 for v in U0 if v != u and len({A[v][w] for w in vs}) == 1 and A[v][vs[0]] != A[u][v])
+            assert sep >= 2
+    # (iv) Stage 1: 21 valid 10-bit signatures (min Hamming dist >= 2), all 1003 invalid ruled out by 6-subsets of U0
+    all21 = list({tuple(A[v][u] for u in U0) for v in range(27)})
+    assert len(all21) == 21
+    assert min(sum(a != b for a, b in zip(s1, s2)) for i, s1 in enumerate(all21) for s2 in all21[i + 1:]) >= 2
+    valid21_set = set(all21)
+    for mask10 in range(1024):
+        sig10 = tuple((mask10 >> k) & 1 for k in range(10))
+        if sig10 in valid21_set:
+            continue
+        caught = False
+        for idxs in combinations(range(10), 6):
+            T = [U0[k] for k in idxs]
+            E = [[0] * 7 for _ in range(7)]
+            for a in range(6):
+                for b in range(a + 1, 6):
+                    E[a][b] = E[b][a] = A[T[a]][T[b]]
+                E[6][a] = E[a][6] = sig10[idxs[a]]
+            if not embeds_BE(7, E):
+                caught = True
+                break
+        assert caught
+    base15 = set(C0) | set(U0)
+    d6 = sorted(v for v in range(27) if v not in base15)
+    P1 = [v for v in range(27) if all(A[v][u] == 0 for u in C0)]
+    assert len(P1) == 2
+    def pair_forced_U0(i, j):
+        for T in combinations(U0, 5):
+            vs = [i, j] + list(T)
+            E = [[(1 - A[x][y] if (xi, yi) in ((0, 1), (1, 0)) else A[x][y]) for yi, y in enumerate(vs)] for xi, x in enumerate(vs)]
+            if not embeds_BE(7, E):
+                return True
+        return False
+    assert all(pair_forced_U0(i, j) for i in C0 for j in C0 if i < j)
+    assert all(pair_forced_U0(i, j) for i in C0 for j in d6)
+    out_buckets = {}
+    for v in d6:
+        out_buckets.setdefault(tuple(A[v][u] for u in U0), []).append(v)
+    assert len(out_buckets) == 6 and all(len(vs) == 2 and pair_forced_U0(vs[0], vs[1]) for vs in out_buckets.values())
+    c5_in_U0 = [S for S in c5_list if set(S).issubset(U0)]
+    assert len(c5_in_U0) == 6 and set(C0).issubset({z for S in c5_in_U0 for z in get_U10(S)})
+    # (iv) Stage 2 & Stage 3: 60 C5s in base15 U {a1} -> 25/27 parts & 300/300 pairs; C5s in S25 -> 27/27 & 351/351!
+    c5_a1 = [S for S in c5_list if P1[0] in S and set(S).issubset(base15 | {P1[0]})]
+    assert len(c5_a1) == 60
+    s25 = set(base15)
+    forced = {(i, j) for i in range(27) for j in range(i + 1, 27) if i in base15 or j in base15}
+    for vs in out_buckets.values():
+        forced.add(tuple(sorted(vs)))
+    for S in c5_a1:
+        s25.update(get_U10(S))
+        forced.update(forced_pairs_C5(S))
+    assert len(s25) == 25 and {(i, j) for i in s25 for j in s25 if i < j}.issubset(forced)
+    s27 = set(s25)
+    for S in c5_list:
+        if set(S).issubset(s25):
+            s27.update(get_U10(S))
+            forced.update(forced_pairs_C5(S))
+    assert len(s27) == 27 and len(forced) == 351
+    print("[PASS 1/8] COMBINATORIAL IDENTITIES: SRG(27,10,1,5), 25920 F45, c2=(1152,1080), Link-3=(-672,-780), Block-31 27/27 & 351/351!")
 
 
 def load_n7_data():
