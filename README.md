@@ -8,7 +8,7 @@
 
 ## Main Results Verified
 
-This repository contains the complete, self-contained, zero-float rational/integer certificates and standalone `Init`-only Lean 4.36.0 formalization resolving the exact inducibility problem for the 6-vertex graph $F_{45}$ ($C_4$ with two adjacent pendant edges, vertex-edge set $\{01,02,04,13,15,23\}$), left open in Bodnár–Gao–León–Liu–Pikhurko–Sun (`arXiv:2606.00290`, 2026) and Bo Zhang (`arXiv:2612.00672`, 2026) and conjectured to be attained by the iterated blow-up of $\overline{\mathrm{Schl\ddot{a}fli}(27)} = \mathrm{SRG}(27,10,1,5)$ in Eriksson (`ARR-2026-27A64C46KD9C49M9`, 2026):
+This repository contains the complete, self-contained, zero-float rational/integer certificates and standalone `Init`-only Lean 4.36.0 formalization resolving the exact inducibility problem for the 6-vertex graph $F_{45}$ ($C_4$ with two adjacent pendant edges, vertex-edge set $\{01,02,04,13,15,23\}$), left open in Bodnár–Gao–León–Liu–Pikhurko–Sun (`arXiv:2606.00290v2`, 2026) and Bo Zhang (`Hexagon:2612.00672v1`, 2026) and conjectured to be attained by the iterated blow-up of $\overline{\mathrm{Schl\ddot{a}fli}(27)} = \mathrm{SRG}(27,10,1,5)$ in Eriksson (`ARR-2026-27A64C46KD9C49M9`, 2026):
 
 1. **Theorem 1 (Unconditional Exact Inducibility):**
    $$\lambda_{F_{45}} = \frac{345{,}600}{7{,}174{,}453} = \frac{25{,}600 / 531{,}441}{1 - 27^{-5}} \approx 0.04817091979017965,$$
