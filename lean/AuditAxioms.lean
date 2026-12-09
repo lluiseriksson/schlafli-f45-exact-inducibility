@@ -1,0 +1,39 @@
+import SchlafliF45Inducibility
+
+#print axioms SchlafliF45.schAdj_irrefl
+#print axioms SchlafliF45.schAdj_symm
+#print axioms SchlafliF45.sch_regular_10
+#print axioms SchlafliF45.sch_srg_lambda_1
+#print axioms SchlafliF45.sch_srg_mu_5
+#print axioms SchlafliF45.sch_k4_free
+#print axioms SchlafliF45.sch_nbhd_max_deg_1
+#print axioms SchlafliF45.sch_minimal_poly_exact
+#print axioms SchlafliF45.canon_edge_hamming_sep_ge_8
+#print axioms SchlafliF45.we6_generators_are_automorphisms
+#print axioms SchlafliF45.we6_generators_injective
+#print axioms SchlafliF45.f45_bipartite
+#print axioms SchlafliF45.f45_triangle_free
+#print axioms SchlafliF45.f45_prime
+#print axioms SchlafliF45.f45_crossing_pair_nonedge
+#print axioms SchlafliF45.f45Flip_aut
+#print axioms SchlafliF45.parabola_tangent_identity_int
+#print axioms SchlafliF45.parabola_tangent_le_int
+#print axioms SchlafliF45.quartic_to_quadratic_bound
+#print axioms SchlafliF45.blowup_density_noniter_exact
+#print axioms SchlafliF45.blowup_density_iter_exact
+#print axioms SchlafliF45.blowup_iter_strictly_greater
+#print axioms SchlafliF45.hessian_P_eig_pos1_exact
+#print axioms SchlafliF45.hessian_P_eig_neg5_exact
+#print axioms SchlafliF45.hessian_F_eig_pos1_exact
+#print axioms SchlafliF45.hessian_F_eig_neg5_exact
+#print axioms SchlafliF45.hessian_F_dominant_eig_neg5_le_pos1
+#print axioms SchlafliF45.l2_concavity_strict_at_r_7_100
+#print axioms SchlafliF45.r5_ball_strictly_inside_concavity_radius
+#print axioms SchlafliF45.link3_flip_margins_strictly_negative
+#print axioms SchlafliF45.link2_exact_margin_reduction
+#print axioms SchlafliF45.inductive_closure_exact
+
+#print axioms SchlafliF45.two_rooted_universal_bound
+#print axioms SchlafliF45.link3_arbitrary_H_margins
+#print axioms SchlafliF45.binomial_max_weight_bound
+#print axioms SchlafliF45.variational_peeling_closure

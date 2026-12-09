@@ -1,0 +1,91 @@
+{
+  "gap_exact": "337019749002235801/30132702600000000000000000",
+  "blocks": [
+    {
+      "block_idx": 31,
+      "name": "C5",
+      "tau": 26,
+      "aut": 10,
+      "sample_vertices": [
+        0,
+        1,
+        6,
+        14,
+        8
+      ],
+      "strict_unique_bvs": [
+        1,
+        2,
+        4,
+        7,
+        8,
+        11,
+        16,
+        21,
+        26,
+        28
+      ],
+      "c_lower_bound": "39/100"
+    },
+    {
+      "block_idx": 19,
+      "name": "P5",
+      "tau": 14,
+      "aut": 2,
+      "sample_vertices": [
+        0,
+        1,
+        2,
+        6,
+        7
+      ],
+      "strict_unique_bvs": [
+        3,
+        13,
+        22,
+        27
+      ],
+      "c_lower_bound": "61/100"
+    },
+    {
+      "block_idx": 20,
+      "name": "bull",
+      "tau": 15,
+      "aut": 2,
+      "sample_vertices": [
+        0,
+        2,
+        1,
+        6,
+        12
+      ],
+      "strict_unique_bvs": [
+        5,
+        6,
+        11,
+        19
+      ],
+      "c_lower_bound": "87/100"
+    },
+    {
+      "block_idx": 32,
+      "name": "22233t1",
+      "tau": 27,
+      "aut": 2,
+      "sample_vertices": [
+        6,
+        0,
+        8,
+        1,
+        12
+      ],
+      "strict_unique_bvs": [
+        1,
+        7,
+        12,
+        18
+      ],
+      "c_lower_bound": "71/100"
+    }
+  ]
+}
